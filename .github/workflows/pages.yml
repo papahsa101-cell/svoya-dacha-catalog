@@ -1,0 +1,32 @@
+name: Publish catalog
+on:
+  push:
+    branches: [main]
+    paths: ['site-bundle-*']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unpack validated static site
+        run: |
+          mkdir site
+          cat site-bundle-[0-9][0-9] | tar --extract --gzip --directory=site --no-same-owner --no-same-permissions
+          test -s site/index.html
+          test -s site/data/current-view.json
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
